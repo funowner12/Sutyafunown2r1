@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FUN OWNER – USERS ADMIN</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  font-family:Inter,system-ui,Arial;
+  background:linear-gradient(180deg,#020617,#071426);
+  color:#e5e7eb;
+  padding:16px;
+}
+.wrap{max-width:900px;margin:auto}
+h1{font-size:20px;margin:0 0 6px 0}
+.small{font-size:13px;color:#94a3b8}
+
+.card{
+  background:#020617;
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:12px;
+  padding:14px;
+  margin-top:14px;
+}
+
+input,button{
+  font-family:inherit;
+  padding:10px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.08);
+  background:transparent;
+  color:#fff;
+}
+input{flex:1}
+.row{display:flex;gap:8px}
+
+.btn{
+  background:linear-gradient(90deg,#34d399,#22d3ee);
+  color:#022c22;
+  border:0;
+  font-weight:700;
+  cursor:pointer;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+}
+th,td{
+  padding:8px;
+  font-size:13px;
+  border-bottom:1px dashed rgba(255,255,255,.08);
+}
+th{color:#94a3b8;text-align:left}
+
+.delBtn{
+  padding:6px 10px;
+  border-radius:8px;
+  background:#7f1d1d;
+  border:0;
+  color:#fff;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<h1>FUN OWNER – USERS</h1>
+<div class="small">(Realtime ADMIN)</div>
+
+<div class="card">
+  <div class="row">
+    <input id="mobile" placeholder="Enter mobile number">
+    <button class="btn" id="addUser">ADD</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="small">All Users</div>
+  <div id="list">Loading…</div>
+</div>
+
+</div>
+
+<!-- Firebase config -->
+<script type="application/json" id="FIREBASE_CONFIG">
+{
+  "apiKey": "AIzaSyCKyMh58i2FM5dVc3FWvXPPjeAljmiXK54",
+  "authDomain": "bdtajloum.firebasestorage.app",
+  "databaseURL": "https://funaoheleax-default-rtdb.firebaseio.com",
+  "projectId": "krsch-e6f64",
+  "storageBucket": "bdtajloum.firebasestorage.app",
+  "messagingSenderId": "216050966238",
+  "appId": "1:216050966238:android:b3441568eeba095f5d6c4f"
+}
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-database.js";
+
+const cfg = JSON.parse(document.getElementById("FIREBASE_CONFIG").textContent);
+const app = initializeApp(cfg);
+const db = getDatabase(app);
+
+const mobile = document.getElementById("mobile");
+const list = document.getElementById("list");
+const addBtn = document.getElementById("addUser");
+
+function now(){
+  const d=new Date();
+  return d.toLocaleString();
+}
+
+// ADD USER
+addBtn.onclick = async ()=>{
+  const m = mobile.value.trim();
+  if(!m){ alert("Enter mobile"); return; }
+
+  await set(ref(db,"dbRef/"+m),{
+    mobile:m,
+    balance:"0",
+    brand:"Owner",
+    time:now()
+  });
+
+  mobile.value="";
+  alert("User added");
+};
+
+// LIST USERS
+onValue(ref(db,"dbRef"), snap=>{
+  if(!snap.exists()){
+    list.innerHTML = "<div class='small'>No users</div>";
+    return;
+  }
+
+  let html = "<table><tr><th>Mobile</th><th>Time</th><th>Action</th></tr>";
+  const data = snap.val();
+
+  Object.keys(data).sort().forEach(k=>{
+    html += `
+      <tr>
+        <td>${k}</td>
+        <td>${data[k].time||""}</td>
+        <td>
+          <button class="delBtn" onclick="delUser('${k}')">Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  html += "</table>";
+  list.innerHTML = html;
+});
+
+// DELETE USER
+window.delUser = async (key)=>{
+  if(!confirm("Delete user "+key+" ?")) return;
+  await set(ref(db,"dbRef/"+key),null);
+  alert("Deleted");
+};
+</script>
+
+</body>
+</html>
